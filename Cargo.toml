@@ -1,6 +1,6 @@
 [package]
 name = "minit2i"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "MiniT2I text-to-image as a single self-contained executable, running on tract"
 license = "MIT"

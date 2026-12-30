@@ -76,7 +76,8 @@ jobs:
           bin="target/${{ matrix.target }}/dist/minit2i${{ matrix.exe }}"
           "$bin" pack model -o "out/full/minit2i-full${{ matrix.exe }}"
           cp "$bin" out/lite/
-          cp LICENSE-MiniT2I.txt out/full/
+          cp LICENSE LICENSE-MiniT2I.txt out/full/
+          cp LICENSE out/lite/
 
       - name: Draw a sample picture
         run: |
