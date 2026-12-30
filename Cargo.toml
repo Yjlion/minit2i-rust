@@ -3,6 +3,7 @@ name = "minit2i"
 version = "0.1.0"
 edition = "2021"
 description = "MiniT2I text-to-image as a single self-contained executable, running on tract"
+license = "MIT"
 repository = "https://github.com/Yjlion/minit2i-rust"
 homepage = "https://yjlion.github.io/minit2i-rust/"
 publish = false

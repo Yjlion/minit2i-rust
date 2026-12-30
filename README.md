@@ -62,3 +62,8 @@ model is MIT licensed; see [LICENSE-MiniT2I.txt](LICENSE-MiniT2I.txt). `src/nmt_
 character table from [FLAN-T5](https://huggingface.co/google/flan-t5-large) (Apache 2.0).
 
 This is an independent project, not affiliated with the MiniT2I authors.
+
+## Licence
+
+This program is [MIT licensed](LICENSE). The model and character table keep their own licences, listed
+above.
