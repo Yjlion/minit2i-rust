@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>minit2i-rust documentation</title>
+<meta name="description" content="How to install, use and build minit2i-rust, and how it works inside.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="in"><a href="./">minit2i-rust</a><a href="docs.html" aria-current="page">Documentation</a><a href="https://github.com/Yjlion/minit2i-rust">GitHub</a></div></header>
+<main class="band"><div class="in doc">
+<nav aria-label="On this page"><a href="#install">Install</a><a href="#use">Use</a><a href="#options">Options</a><a href="#build">Build</a><a href="#automation">Automated builds</a><a href="#inside">How it works</a><a href="#problems">Problems</a></nav>
+<div>
+<h1>Documentation</h1>
+<section id="install">
+<h2>Install</h2>
+<p>There is no installer. Get the <strong>full</strong> file for your system, unpack it and run it.</p>
+<ul>
+<li>Released versions are on the <a href="https://github.com/Yjlion/minit2i-rust/releases">Releases page</a>.</li>
+<li>Builds of the latest code are attached to each run on the <a href="https://github.com/Yjlion/minit2i-rust/actions/workflows/build.yml">Actions page</a> for 14 days. Downloading those needs a GitHub account.</li>
+</ul>
+<p><strong>full</strong> has the model inside and works on its own. <strong>lite</strong> is the program alone and needs the <a href="#build">model files</a>. Both are for 64-bit Intel and AMD processors; allow 2 GB of free memory.</p>
+<p>On Linux, an Actions download loses its permission to run. Restore it with:</p>
+<pre><code>chmod +x minit2i-full</code></pre>
+</section>
+<section id="use">
+<h2>Use</h2>
+<h3>One picture</h3>
+<pre><code>minit2i-full "a red fox sleeping in the snow, watercolor" -o fox.png</code></pre>
+<p>In PowerShell write <code>.\minit2i-full.exe</code>, and on Linux <code>./minit2i-full</code>. The program prints the seed it used. Pass that seed back to get the same picture again:</p>
+<pre><code>minit2i-full "a red fox sleeping in the snow, watercolor" -o fox.png --seed 42</code></pre>
+<h3>Several pictures</h3>
+<p>Leave out the prompt to type them one at a time. The model loads once, and files are numbered: <code>out-1.png</code>, <code>out-2.png</code> and so on. An empty line quits.</p>
+<p>To work through a text file with one prompt per line, pipe it in:</p>
+<pre><code>cat prompts.txt | ./minit2i-full -o picture.png</code></pre>
+<p>Existing files with the same name are replaced.</p>
+</section>
+<section id="options">
+<h2>Options</h2>
+<div class="wrap"><table>
+<tr><th>Option</th><th>Meaning</th></tr>
+<tr><td><code>-o</code>, <code>--output</code></td><td>PNG file to write. Default: <code>out.png</code></td></tr>
+<tr><td><code>-s</code>, <code>--seed</code></td><td>Number that fixes the starting noise. Default: random</td></tr>
+<tr><td><code>-t</code>, <code>--threads</code></td><td>Processor threads, 1 to 256. Default: number of physical cores</td></tr>
+<tr><td><code>-m</code>, <code>--model</code></td><td>Folder with model files to use instead of the built-in model</td></tr>
+<tr><td><code>pack &lt;folder&gt;</code></td><td>Join the program and a model folder into one file</td></tr>
+<tr><td><code>--help</code>, <code>--version</code></td><td>Show help or the version</td></tr>
+</table></div>
+<p>Without <code>--model</code>, the lite program looks for a folder named <code>model</code> next to itself, then in the current folder.</p>
+</section>
+<section id="build">
+<h2>Build</h2>
+<p>You need <a href="https://rustup.rs">Rust</a> and a C toolchain: the Visual Studio C++ build tools on Windows, or <code>gcc</code> on Linux. The model download is about 314 MB and is checked against known SHA-256 hashes.</p>
+<h3>Windows</h3>
+<pre><code>powershell -ExecutionPolicy Bypass -File scripts\fetch-model.ps1
+cargo build --profile dist
+.\target\dist\minit2i.exe pack model -o minit2i-full.exe</code></pre>
+<h3>Linux</h3>
+<pre><code>sh scripts/fetch-model.sh
+cargo build --profile dist
+./target/dist/minit2i pack model -o minit2i-full</code></pre>
+<p>This Linux build uses your system's C library. For a static file that runs on other distributions, install <code>musl-tools</code>, run <code>rustup target add x86_64-unknown-linux-musl</code> and add <code>--target x86_64-unknown-linux-musl</code> to the build. The result is then under <code>target/x86_64-unknown-linux-musl/dist</code>.</p>
+<p><code>pack</code> draws a test picture with the new file before it reports success. Run the unit tests with <code>cargo test --release</code>, after fetching the model.</p>
+</section>
+<section id="automation">
+<h2>Automated builds</h2>
+<p>The <code>Build</code> workflow runs on every code change. On Linux and Windows it runs the tests, builds and packs the program, and draws a sample picture with it. Pushing a tag that starts with <code>v</code> also publishes a release with checksums:</p>
+<pre><code>git tag v0.1.0
+git push origin v0.1.0</code></pre>
+<p>The <code>Pages</code> workflow publishes this site from the <code>site</code> folder.</p>
+</section>
+<section id="inside">
+<h2>How it works</h2>
+<ol>
+<li><strong>Tokenizer.</strong> The prompt is split into up to 256 FLAN-T5 tokens. Special tokens such as <code>&lt;/s&gt;</code> in a prompt count as ordinary text.</li>
+<li><strong>Noise.</strong> The seed produces a 512×512 field of random noise.</li>
+<li><strong>Model.</strong> One ONNX graph encodes the text, then turns the noise into a picture in four Mean Flow steps. <a href="https://github.com/sonos/tract">tract</a>, an inference engine written in Rust, runs it.</li>
+<li><strong>PNG.</strong> The result is converted to 8-bit colour and saved.</li>
+</ol>
+<p>The published graph was made for web browsers and GPUs. While loading it, the program makes two changes: 16-bit arithmetic becomes 32-bit, because desktop processors have no fast 16-bit arithmetic, and patch shuffles written as <code>Einsum</code> become plain transpositions.</p>
+<p>A packed file is the program followed by the three model files and a 48-byte footer with their sizes and a checksum. The model is read directly from there, so nothing is unpacked to disk.</p>
+<div class="wrap"><table>
+<tr><th>Source file</th><th>Job</th></tr>
+<tr><td><code>src/main.rs</code></td><td>Command line and prompt loop</td></tr>
+<tr><td><code>src/model.rs</code></td><td>Loads, adapts and runs the graph</td></tr>
+<tr><td><code>src/tokenizer.rs</code></td><td>Turns text into tokens</td></tr>
+<tr><td><code>src/bundle.rs</code></td><td>Writes and reads packed files</td></tr>
+<tr><td><code>src/image.rs</code></td><td>Noise and PNG output</td></tr>
+</table></div>
+<p>If you compare results with ONNX Runtime, turn off its graph optimizations. By default it replaces some matrix products in this model with approximate ones, and pictures differ slightly.</p>
+</section>
+<section id="problems">
+<h2>Problems</h2>
+<h3>Windows says it protected your PC</h3>
+<p>The program is not code-signed. If you trust where you got it, choose More info, then Run anyway. Otherwise build it yourself.</p>
+<h3>“This executable has no built-in model”</h3>
+<p>You have the lite file, or a full file whose download was cut short. Get the full file again or pass <code>--model</code>.</p>
+<h3>“The embedded model is damaged”</h3>
+<p>The file changed after it was made. Download or pack it again.</p>
+<h3>“The prompt is too long”</h3>
+<p>The model reads 256 tokens, and the rest is ignored.</p>
+<h3>The picture differs from the browser demo</h3>
+<p>Seeds are specific to this program. The same number gives a different picture in PyTorch or the browser demo.</p>
+</section>
+</div>
+</div></main>
+<footer><div class="in">Found a problem? <a href="https://github.com/Yjlion/minit2i-rust/issues">Open an issue</a>.</div></footer>
+</body>
+</html>

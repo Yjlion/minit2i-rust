@@ -1,0 +1,130 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["site/**", "**.md", ".github/workflows/pages.yml"]
+  pull_request:
+    paths-ignore: ["site/**", "**.md", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-musl # fully static, runs on any distribution
+            exe: ""
+          - name: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            exe: .exe
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install musl tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Install the Rust target
+        run: rustup target add ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Cache the model
+        uses: actions/cache@v6
+        with:
+          path: model
+          key: model-${{ hashFiles('scripts/fetch-model.sh') }}
+          enableCrossOsArchive: true
+
+      - name: Fetch the model
+        run: sh scripts/fetch-model.sh model
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Test
+        run: cargo test --profile dist --target ${{ matrix.target }}
+
+      - name: Build
+        run: cargo build --profile dist --locked --target ${{ matrix.target }}
+
+      # `pack` draws a picture with the finished file and fails if that does not work.
+      - name: Pack and test the standalone program
+        run: |
+          mkdir -p out/lite out/full
+          bin="target/${{ matrix.target }}/dist/minit2i${{ matrix.exe }}"
+          "$bin" pack model -o "out/full/minit2i-full${{ matrix.exe }}"
+          cp "$bin" out/lite/
+          cp LICENSE-MiniT2I.txt out/full/
+
+      - name: Draw a sample picture
+        run: |
+          "out/full/minit2i-full${{ matrix.exe }}" \
+            "a lonely astronaut on a quiet beach under two moons" --seed 42 -o sample.png
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: minit2i-full-${{ matrix.name }}
+          path: out/full
+          compression-level: 1
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: minit2i-lite-${{ matrix.name }}
+          path: out/lite
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sample-${{ matrix.name }}
+          path: sample.png
+          retention-days: 14
+
+  release:
+    name: Release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: in
+
+      - name: Package and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir release
+          for kind in full lite; do
+            chmod +x in/minit2i-$kind-linux-x86_64/minit2i*
+            tar -czf release/minit2i-$kind-linux-x86_64.tar.gz -C in/minit2i-$kind-linux-x86_64 .
+            (cd in/minit2i-$kind-windows-x86_64 && zip -q "$GITHUB_WORKSPACE/release/minit2i-$kind-windows-x86_64.zip" *)
+          done
+          (cd release && sha256sum * > SHA256SUMS.txt)
+          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" \
+            --generate-notes --notes "**full** has the model built in and runs on its own. **lite** is the program only; it needs the model files."

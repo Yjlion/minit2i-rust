@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>minit2i-rust</title>
+<meta name="description" content="Text-to-image in a single executable for Windows and Linux. No Python, no GPU, no internet connection.">
+<meta property="og:title" content="minit2i-rust">
+<meta property="og:description" content="Text-to-image in a single executable for Windows and Linux.">
+<meta property="og:image" content="https://yjlion.github.io/minit2i-rust/img/astronaut.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="in"><a href="./" aria-current="page">minit2i-rust</a><a href="docs.html">Documentation</a><a href="https://github.com/Yjlion/minit2i-rust">GitHub</a></div></header>
+<main>
+<section class="hero band"><div class="in">
+<div>
+<h1>Text to image in one file</h1>
+<p>Run one program, type a sentence, get a picture. The MiniT2I model is built in, so there is no Python to set up, no GPU to buy and nothing to connect to.</p>
+<div class="pick" role="group" aria-label="Example prompts">
+<button aria-pressed="true" data-img="astronaut" data-prompt="a lonely astronaut on a quiet beach under two moons">Astronaut</button>
+<button aria-pressed="false" data-img="fox" data-prompt="a red fox sleeping in the snow, watercolor">Fox</button>
+<button aria-pressed="false" data-img="bookshop" data-prompt="a cozy bookshop at night in the rain">Bookshop</button>
+</div>
+<pre><code>minit2i-full "<span id="prompt">a lonely astronaut on a quiet beach under two moons</span>" --seed 42</code></pre>
+<a class="go" href="https://github.com/Yjlion/minit2i-rust/releases">Releases</a><a href="docs.html#build">Build it yourself</a>
+</div>
+<figure><img id="picture" src="img/astronaut.webp" width="512" height="512" alt="Generated picture: a lonely astronaut on a quiet beach under two moons"></figure>
+</div></section>
+<section class="band sand"><div class="in">
+<dl class="facts">
+<div><dt>per picture</dt><dd>10 s</dd></div>
+<div><dt>to load the model</dt><dd>14 s</dd></div>
+<div><dt>peak memory</dt><dd>1.9 GB</dd></div>
+<div><dt>on disk, all included</dt><dd>347 MB</dd></div>
+</dl>
+<p class="note" style="margin:20px 0 0">Measured on Windows 11 with a Core i7-13700HX, 16 threads, no GPU. Slower processors take longer.</p>
+</div></section>
+<section class="band"><div class="in two">
+<div>
+<h2>Faithful to the original model</h2>
+<p>On a test prompt, output is within 1 of 255 brightness levels of ONNX Runtime at every pixel, with its approximate optimizations turned off. The text tokenizer is checked against Hugging Face's.</p>
+<p>The same prompt and seed give the same picture, so a result you like can be repeated.</p>
+</div>
+<div>
+<h2>Know before you start</h2>
+<ul>
+<li>Pictures are always 512×512.</li>
+<li>Lettering inside pictures comes out garbled.</li>
+<li>It uses the processor only, even if you have a graphics card.</li>
+<li>The Windows program is not code-signed, so SmartScreen may show a warning.</li>
+</ul>
+</div>
+</div></section>
+</main>
+<footer><div class="in">Model: <a href="https://peppaking8.github.io/minit2i/">MiniT2I</a>, made compact by <a href="https://huggingface.co/lox9973/MiniT2I-B-16-MF-compact">lox9973</a>, exported by <a href="https://huggingface.co/cfahlgren1/MiniT2I-B-16-MF-compact-webgpu-int8">cfahlgren1</a>. Runs on <a href="https://github.com/sonos/tract">tract</a>. This is an independent project.</div></footer>
+<script>
+{
+const buttons=document.querySelectorAll('[data-img]'),img=document.getElementById('picture'),text=document.getElementById('prompt');
+for(const b of buttons)b.onclick=()=>{
+for(const o of buttons)o.setAttribute('aria-pressed',o===b);
+img.src=`img/${b.dataset.img}.webp`;img.alt='Generated picture: '+b.dataset.prompt;text.textContent=b.dataset.prompt};
+}
+</script>
+</body>
+</html>
