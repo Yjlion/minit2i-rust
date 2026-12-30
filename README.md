@@ -20,8 +20,8 @@ minit2i-full "a lonely astronaut on a quiet beach under two moons" -o astronaut.
 
 Leave out the prompt to type several in a row; the model then loads only once.
 
-On a Core i7-13700HX (Windows 11) it takes about 14 s to load, then 10 s per 512x512 picture, and
-uses about 2 GB of memory.
+On a Core i7-13700HX (Windows 11) it took 14-34 s to load, then 10-25 s per 512x512 picture, and
+used about 2 GB of memory. Speed varied between runs on the same PC.
 
 ## Build
 
